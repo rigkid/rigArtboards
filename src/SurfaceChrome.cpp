@@ -143,11 +143,14 @@ void applyToolCursor(ecs::PathEditTool tool, ImDrawList* dl, const ImVec2& mouse
 		dl->AddCircle(mousePos, std::max(1.f, brushDiameterMm * 0.5f * pxPerMm),
 					  IM_COL32(64, 200, 255, 220), 0, 1.5f);
 	}
-	if (glyph[0] == '\0') {
+	// Selection already is the OS arrow. A second pointer beside it reads as a
+	// stray cursor. Other tools still get a badge, because this ImGui cannot
+	// swap the OS cursor for a pen or a crosshair.
+	if (glyph[0] == '\0' || tool == Tool::ObjectSelect) {
 		return;
 	}
 	// Direct Selection is Illustrator's hollow arrow: same glyph, light fill
-	// on dark outline, vs the solid dark badge for Selection.
+	// on dark outline, drawn beside the pointer so it is not the OS cursor.
 	const bool hollow = tool == Tool::DirectSelect;
 	const ImVec2 at(mousePos.x + uiPx(14.f), mousePos.y + uiPx(14.f));
 	const ImU32 shadow = IM_COL32(20, 22, 28, 220);

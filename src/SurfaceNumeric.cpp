@@ -3,6 +3,7 @@
 #include <cmath>
 #include <imgui.h>
 #include "PathEditOps.h"
+#include "ImGuiExpr.h"
 
 namespace rigkit {
 namespace artboards {
@@ -12,11 +13,11 @@ bool SurfaceNumeric::drawFields(SelBounds& bounds, const SurfaceApply& apply,
 	if (!bounds.valid || !apply.applyToSelection || !restoreSnap) {
 		ImGui::BeginDisabled();
 		float z = 0.f;
-		ImGui::DragFloat("X", &z);
-		ImGui::DragFloat("Y", &z);
-		ImGui::DragFloat("W", &z);
-		ImGui::DragFloat("H", &z);
-		ImGui::DragFloat("Rotate", &z);
+		DragFloatExpr("X", &z);
+		DragFloatExpr("Y", &z);
+		DragFloatExpr("W", &z);
+		DragFloatExpr("H", &z);
+		DragFloatExpr("Rotate", &z);
 		ImGui::EndDisabled();
 		return false;
 	}
@@ -28,20 +29,20 @@ bool SurfaceNumeric::drawFields(SelBounds& bounds, const SurfaceApply& apply,
 	bool changed = false;
 
 	const float x0 = x, y0 = y, w0 = w, h0 = h;
-	if (ImGui::DragFloat("X", &x, 0.1f)) {
+	if (DragFloatExpr("X", &x, 0.1f)) {
 		changed = true;
 	}
-	if (ImGui::DragFloat("Y", &y, 0.1f)) {
+	if (DragFloatExpr("Y", &y, 0.1f)) {
 		changed = true;
 	}
-	if (ImGui::DragFloat("W", &w, 0.1f, 0.05f, 1.0e6f)) {
+	if (DragFloatExpr("W", &w, 0.1f, 0.05f, 1.0e6f)) {
 		changed = true;
 	}
-	if (ImGui::DragFloat("H", &h, 0.1f, 0.05f, 1.0e6f)) {
+	if (DragFloatExpr("H", &h, 0.1f, 0.05f, 1.0e6f)) {
 		changed = true;
 	}
 	float rot = rotateDeg;
-	if (ImGui::DragFloat("Rotate", &rot, 0.25f)) {
+	if (DragFloatExpr("Rotate", &rot, 0.25f)) {
 		changed = true;
 	}
 

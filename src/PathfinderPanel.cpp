@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <imgui.h>
 #include <vector>
+#include "ImGuiExpr.h"
 
 namespace rigkit {
 namespace {
@@ -66,7 +67,7 @@ void PathfinderPanel::renderContents() {
 	const bool can = refs.size() >= 2;
 
 	auto& flatten = m_doc->meta().flattenTolMm;
-	if (ImGui::DragFloat("Flatten", &flatten, 0.005f, 0.01f, 2.f, "%.3f mm")) {
+	if (DragFloatExpr("Flatten", &flatten, 0.005f, 0.01f, 2.f, "%.3f mm")) {
 		m_doc->markPathsGpuDirty();
 		m_doc->setDirty(true);
 		m_doc->bumpToolpathPreviewEpoch();
