@@ -33,7 +33,7 @@ SelBounds selectionBoundsOfBag(const ecs::CPaths& bag, const ecs::CPathEditSelec
 
 /**
  * @brief Union bounds of selected paths across layers.
- * @param layers Entities in `PlotDoc::layerEntities()` order.
+ * @param layers Entities in `VectorDoc::layerEntities()` order.
  */
 SelBounds selectionBounds(MEcs& ecs, const std::vector<entt::entity>& layers,
 						  const ecs::CPathEditSelection& sel);

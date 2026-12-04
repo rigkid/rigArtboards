@@ -2,7 +2,7 @@
 
 #include "CPathEditSelection.h"
 #include "PathAlignOps.h"
-#include "PlotDoc.h"
+#include "VectorDoc.h"
 #include "SelectionBounds.h"
 
 #include <imgui.h>
@@ -15,7 +15,7 @@ AlignPanel::AlignPanel(const std::string& title) : ImGuiPanel(title) {
 
 void AlignPanel::renderContents() {
 	if (!m_doc) {
-		ImGui::TextUnformatted("No PlotDoc");
+		ImGui::TextUnformatted("No VectorDoc");
 		return;
 	}
 

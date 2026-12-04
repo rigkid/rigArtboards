@@ -4,7 +4,8 @@
 #include "CPaths.h"
 #include "PathBooleanOps.h"
 #include "PathEditOps.h"
-#include "PlotDoc.h"
+#include "PathFitOps.h"
+#include "VectorDoc.h"
 
 #include <algorithm>
 #include <imgui.h>
@@ -44,7 +45,7 @@ PathfinderPanel::PathfinderPanel(const std::string& title) : ImGuiPanel(title) {
 
 void PathfinderPanel::renderContents() {
 	if (!m_doc) {
-		ImGui::TextUnformatted("No PlotDoc");
+		ImGui::TextUnformatted("No VectorDoc");
 		return;
 	}
 	auto& sel = m_doc->pathEdit();
@@ -67,7 +68,7 @@ void PathfinderPanel::renderContents() {
 	const bool can = refs.size() >= 2;
 
 	auto& flatten = m_doc->meta().flattenTolMm;
-	if (DragFloatExpr("Flatten", &flatten, 0.005f, 0.01f, 2.f, "%.3f mm")) {
+	if (DragFloatExpr("Flatten", &flatten, 0.005f, 0.001f, 5.f, "%.3f mm")) {
 		m_doc->markPathsGpuDirty();
 		m_doc->setDirty(true);
 		m_doc->bumpToolpathPreviewEpoch();
@@ -202,6 +203,77 @@ void PathfinderPanel::renderContents() {
 		m_offsetPath();
 	}
 	if (!canOffset) {
+		ImGui::EndDisabled();
+	}
+
+	ImGui::Spacing();
+	ImGui::TextDisabled("Curves");
+	DragFloatExpr("Fit Tol", &m_fitTolMm, 0.005f, 0.005f, 5.f, "%.3f mm");
+	if (ImGui::IsItemHovered()) {
+		ImGui::SetTooltip("Allowed deviation from the original polyline (mm).\n"
+						  "Larger values collapse more vertices into fewer curves.");
+	}
+	ImGui::Checkbox("Prefer circular arcs", &m_fitPreferArcs);
+	if (ImGui::IsItemHovered()) {
+		ImGui::SetTooltip("Emit exact circular ArcTo where a span matches a circle;\n"
+						  "otherwise fit editable cubic Bezier curves.");
+	}
+	ImGui::Checkbox("Refit existing curves", &m_fitRefitCurves);
+	if (ImGui::IsItemHovered()) {
+		ImGui::SetTooltip("When off, only dense LineTo runs are fitted.\n"
+						  "When on, existing curves are also simplified to Fit Tol.");
+	}
+	const bool canFit = !refs.empty();
+	if (!canFit) {
+		ImGui::BeginDisabled();
+	}
+	if (ImGui::Button("Fit Curves", ImVec2(-1, 0))) {
+		auto body = [&] {
+			pathEdit::CurveFitOptions opts;
+			opts.tolMm = std::clamp(m_fitTolMm, 0.005f, 5.f);
+			opts.cornerAngleDeg = 35.f;
+			opts.preferArcs = m_fitPreferArcs;
+			opts.refitExistingCurves = m_fitRefitCurves;
+
+			size_t cmdsBefore = 0;
+			size_t cmdsAfter = 0;
+			int changed = 0;
+			for (const auto& r : refs) {
+				if (!r.valid()) {
+					continue;
+				}
+				auto* bag = bagOf(r.layerIndex);
+				if (!bag || r.pathIndex >= static_cast<int>(bag->paths.size())) {
+					continue;
+				}
+				auto& p = bag->paths[static_cast<size_t>(r.pathIndex)];
+				cmdsBefore += p.commands.size();
+				ecs::CPath fitted = pathEdit::fitPathToCurves(p, opts);
+				if (fitted.commands.size() >= 2) {
+					p = std::move(fitted);
+					++changed;
+				}
+				cmdsAfter += p.commands.size();
+			}
+			if (changed > 0) {
+				sel.commandIndex = -1;
+				sel.part = ecs::PathEditPart::None;
+				m_doc->markPathsGpuDirty();
+				m_doc->setDirty(true);
+				m_doc->bumpToolpathPreviewEpoch();
+				m_status = "Fit Curves (" + std::to_string(cmdsBefore) + " -> " +
+						   std::to_string(cmdsAfter) + " cmds)";
+			} else {
+				m_status = "Nothing fitted";
+			}
+		};
+		if (m_mutate) {
+			m_mutate("Fit Curves", body);
+		} else {
+			body();
+		}
+	}
+	if (!canFit) {
 		ImGui::EndDisabled();
 	}
 	if (!m_status.empty()) {

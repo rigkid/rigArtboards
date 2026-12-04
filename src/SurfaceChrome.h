@@ -92,7 +92,7 @@ void drawGuides(ImDrawList* dl, const SurfaceMap& map, MEcs& ecs, uint32_t docId
 				bool dragActive = false, bool dragVertical = true, float dragPosMm = 0.f);
 
 /**
- * @brief Nearest guide within @p tolMm; respects CPlotDocRef when present.
+ * @brief Nearest guide within @p tolMm; respects CVectorDocRef when present.
  * @return entt::null when none hit.
  */
 entt::entity pickGuide(MEcs& ecs, uint32_t docId, const glm::vec2& mouseMm, float tolMm);

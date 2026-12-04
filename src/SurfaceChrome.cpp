@@ -1,7 +1,7 @@
 #include "SurfaceChrome.h"
 
 #include "CGuide.h"
-#include "CPlotDoc.h"
+#include "CVectorDoc.h"
 #include "PathEditOps.h"
 #include "UiDpi.h"
 
@@ -297,8 +297,8 @@ void drawGuides(ImDrawList* dl, const SurfaceMap& map, MEcs& ecs, uint32_t docId
 	const ImU32 selCol = IM_COL32(255, 200, 80, 230);
 	const ImVec2 canvasPos = map.canvasPos;
 	for (auto e : ecs.view<ecs::CGuide>()) {
-		if (ecs.hasComponent<ecs::CPlotDocRef>(e) &&
-			ecs.getComponent<ecs::CPlotDocRef>(e).docId != docId) {
+		if (ecs.hasComponent<ecs::CVectorDocRef>(e) &&
+			ecs.getComponent<ecs::CVectorDocRef>(e).docId != docId) {
 			continue;
 		}
 		const auto& g = ecs.getComponent<ecs::CGuide>(e);
@@ -338,8 +338,8 @@ entt::entity pickGuide(MEcs& ecs, uint32_t docId, const glm::vec2& mouseMm, floa
 	entt::entity hit = entt::null;
 	float bestDist = tolMm;
 	for (auto e : ecs.view<ecs::CGuide>()) {
-		if (ecs.hasComponent<ecs::CPlotDocRef>(e) &&
-			ecs.getComponent<ecs::CPlotDocRef>(e).docId != docId) {
+		if (ecs.hasComponent<ecs::CVectorDocRef>(e) &&
+			ecs.getComponent<ecs::CVectorDocRef>(e).docId != docId) {
 			continue;
 		}
 		const auto& g = ecs.getComponent<ecs::CGuide>(e);
