@@ -2,12 +2,12 @@
  * @brief Smoke: zoom-under-cursor ordering and selection bounds helpers.
  */
 #include "ecs/MEcs.h"
-#include "CBedView.h"
 #include "CPathEditSelection.h"
 #include "CPaths.h"
+#include "CSpatialFrame.h"
+#include "Canvas2D.h"
 #include "PathTools.h"
 #include "SelectionBounds.h"
-#include "SurfaceView.h"
 
 #include <cmath>
 #include <cstdio>
@@ -18,20 +18,24 @@ static int fail(const char* msg) {
 }
 
 int main() {
-	rigkit::ecs::CBedView view;
-	view.scalePxPerMm = 2.f;
-	view.originPx = {10.f, 20.f};
-	const glm::vec2 local{100.f, 80.f};
-	const glm::vec2 mmBefore = view.pxToMm(local);
+	for (const rigkit::ecs::CSpatialFrame frame :
+		 {rigkit::ecs::CSpatialFrame::native2D("mm"), rigkit::ecs::CSpatialFrame::pdf2D("mm")}) {
+		rigkit::CanvasView2D view;
+		view.scale = 2.f;
+		view.originPx = {10.f, 20.f};
+		const glm::vec2 local{100.f, 80.f};
+		const auto mapBefore = rigkit::CanvasMap2D::fromView({0.f, 0.f}, {400.f, 300.f}, view, frame);
+		const glm::vec2 mmBefore = mapBefore.localPxToContent(local);
 
-	rigkit::artboards::SurfaceView sv;
-	sv.handleWheel(view, local, 1.f);
-	const glm::vec2 mmAfter = view.pxToMm(local);
-	if (std::abs(mmAfter.x - mmBefore.x) > 1e-3f || std::abs(mmAfter.y - mmBefore.y) > 1e-3f) {
-		return fail("zoom under cursor drifted");
-	}
-	if (view.scalePxPerMm <= 2.f) {
-		return fail("scale did not increase");
+		rigkit::canvasWheel(view, frame, local, 1.f);
+		const auto mapAfter = rigkit::CanvasMap2D::fromView({0.f, 0.f}, {400.f, 300.f}, view, frame);
+		const glm::vec2 mmAfter = mapAfter.localPxToContent(local);
+		if (std::abs(mmAfter.x - mmBefore.x) > 1e-3f || std::abs(mmAfter.y - mmBefore.y) > 1e-3f) {
+			return fail("zoom under cursor drifted");
+		}
+		if (view.scale <= 2.f) {
+			return fail("scale did not increase");
+		}
 	}
 
 	rigkit::MEcs ecs;

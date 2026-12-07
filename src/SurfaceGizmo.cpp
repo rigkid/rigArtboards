@@ -88,7 +88,7 @@ void SurfaceGizmo::liveBox(float& r, float& t, float& w, float& h) const {
 
 int SurfaceGizmo::hitScaleHandle(const SurfaceMap& map, const SelBounds& bounds,
 								 const ImVec2& mousePx) const {
-	if (!bounds.valid || !map.view) {
+	if (!bounds.valid || !map.valid()) {
 		return -1;
 	}
 	float hx[8]{}, hy[8]{};
@@ -107,10 +107,10 @@ int SurfaceGizmo::hitScaleHandle(const SurfaceMap& map, const SelBounds& bounds,
 
 bool SurfaceGizmo::hitRotate(const SurfaceMap& map, const SelBounds& bounds,
 							 const ImVec2& mousePx) const {
-	if (!bounds.valid || !map.view) {
+	if (!bounds.valid || !map.valid()) {
 		return false;
 	}
-	const float stemMm = std::max(2.f, rotateStemMm / std::max(0.05f, map.view->scalePxPerMm));
+	const float stemMm = std::max(2.f, rotateStemMm / std::max(0.05f, map.scale()));
 	const glm::vec2 topCenter{bounds.minX + bounds.width() * 0.5f, bounds.minY};
 	const glm::vec2 rotMm{topCenter.x, topCenter.y - stemMm};
 	const ImVec2 rotS = map.toScreen(rotMm);
@@ -147,7 +147,7 @@ bool SurfaceGizmo::hitRotate(const SurfaceMap& map, const SelBounds& bounds,
 
 void SurfaceGizmo::draw(ImDrawList* dl, const SurfaceMap& map, const SelBounds& bounds,
 						bool active) const {
-	if (!dl || !bounds.valid || !map.view) {
+	if (!dl || !bounds.valid || !map.valid()) {
 		return;
 	}
 	float boxR = bounds.minX;
@@ -171,7 +171,7 @@ void SurfaceGizmo::draw(ImDrawList* dl, const SurfaceMap& map, const SelBounds& 
 						  ImVec2(s.x + handleR, s.y + handleR), IM_COL32(255, 200, 80, 255));
 	}
 
-	const float stemMm = std::max(2.f, rotateStemMm / std::max(0.05f, map.view->scalePxPerMm));
+	const float stemMm = std::max(2.f, rotateStemMm / std::max(0.05f, map.scale()));
 	const glm::vec2 topCenter{boxR + boxW * 0.5f, boxT};
 	const glm::vec2 rotMm{topCenter.x, topCenter.y - stemMm};
 	const ImVec2 topS = map.toScreen(topCenter);

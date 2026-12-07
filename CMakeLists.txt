@@ -7,8 +7,6 @@ string(JSON PACK_NAME GET "${PACK_JSON}" name)
 add_library(${PACK_NAME} STATIC
 	src/rigArtboards.cpp
 	src/rigArtboards.h
-	src/SurfaceView.cpp
-	src/SurfaceView.h
 	src/SurfaceXform.h
 	src/SurfaceSeam.h
 	src/SurfaceGizmo.cpp
@@ -19,8 +17,6 @@ add_library(${PACK_NAME} STATIC
 	src/SelectionBounds.h
 	src/PathTools.cpp
 	src/PathTools.h
-	src/SurfaceChrome.cpp
-	src/SurfaceChrome.h
 	src/PathfinderPanel.cpp
 	src/PathfinderPanel.h
 	src/AlignPanel.cpp

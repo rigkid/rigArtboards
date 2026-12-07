@@ -6,8 +6,8 @@
 #include <imgui.h>
 #include <vector>
 
-#include "CBedView.h"
 #include "CPaths.h"
+#include "Canvas2D.h"
 
 namespace rigkit {
 namespace artboards {
@@ -30,23 +30,13 @@ struct SurfacePickable {
 };
 
 struct SurfaceMap {
-	ImVec2 canvasPos{0.f, 0.f};
-	ecs::CBedView* view = nullptr;
+	CanvasMap2D canvas;
 
-	ImVec2 toScreen(const glm::vec2& mm) const {
-		if (!view) {
-			return canvasPos;
-		}
-		const glm::vec2 px = view->mmToPx(mm);
-		return {canvasPos.x + px.x, canvasPos.y + px.y};
-	}
+	bool valid() const { return canvas.scale > 0.f; }
+	float scale() const { return canvas.scale; }
 
-	glm::vec2 toMm(const ImVec2& screen) const {
-		if (!view) {
-			return {};
-		}
-		return view->pxToMm({screen.x - canvasPos.x, screen.y - canvasPos.y});
-	}
+	ImVec2 toScreen(const glm::vec2& mm) const { return canvas.toScreen(mm); }
+	glm::vec2 toMm(const ImVec2& screen) const { return canvas.toContent(screen); }
 };
 
 /** @brief Shell applies path transforms; owns undo. */

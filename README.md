@@ -8,17 +8,16 @@ Shared editing surface for RigKit editors that work in millimetre space.
 
 ## Dependencies
 
-- **rigPlotComponent** - `CBedView`, `CArtboard`, `CPathEditSelection`
+- **rigPlotComponent** - `CArtboard`, `CPathEditSelection`
 - **rigVectorEditor** - `scalePath` / `rotatePath` / `translatePath`
-- **rigImGui** - ImGui draw list / input
+- **rigImGui** - `Canvas2D.h` (pan/zoom/fit/sheets/grid/marquee), `PathChrome.h` (path/anchor/pen chrome), ImGui draw list / input
 
 ## Public headers (keep narrow)
 
 | Header | Role |
 |--------|------|
-| `SurfaceView.h` | Pan, zoom-under-cursor, fit, draw board list |
 | `SurfaceXform.h` | Transient gesture state (`SurfaceDrag` / `SurfaceXform`) |
-| `SurfaceSeam.h` | Shell pickables, overlay callbacks, apply hook |
+| `SurfaceSeam.h` | Shell pickables, overlay callbacks, apply hook (`SurfaceMap` over `CanvasMap2D`) |
 | `SurfaceGizmo.h` | 8-handle + rotate-stem selection gizmo |
 | `SurfaceNumeric.h` | X/Y/W/H/rotate fields for the selection |
 | `SelectionBounds.h` | Union bbox across layers |
