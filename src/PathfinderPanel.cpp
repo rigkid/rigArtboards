@@ -2,13 +2,14 @@
 
 #include "CPathEditSelection.h"
 #include "CPaths.h"
+#include "CPlotLayer.h"
 #include "PathBooleanOps.h"
 #include "PathEditOps.h"
 #include "PathFitOps.h"
 #include "VectorDoc.h"
 
-#include <algorithm>
 #include <imgui.h>
+#include <algorithm>
 #include <vector>
 #include "ImGuiExpr.h"
 
@@ -203,6 +204,154 @@ void PathfinderPanel::renderContents() {
 		m_offsetPath();
 	}
 	if (!canOffset) {
+		ImGui::EndDisabled();
+	}
+
+	ImGui::Spacing();
+	ImGui::TextDisabled("Join & Promote");
+	DragFloatExpr("Join Tol", &m_joinTolMm, 0.005f, 0.001f, 5.f, "%.3f mm");
+	if (ImGui::IsItemHovered()) {
+		ImGui::SetTooltip("Maximum gap between open endpoints to stitch together (mm).");
+	}
+	bool hasAnyPaths = !refs.empty();
+	if (!hasAnyPaths) {
+		for (size_t li = 0; li < layers.size(); ++li) {
+			auto e = layers[li];
+			if (m_doc->ecs().hasComponent<ecs::CPlotLayer>(e)) {
+				const auto& layer = m_doc->ecs().getComponent<ecs::CPlotLayer>(e);
+				if (!layer.visible || layer.locked) {
+					continue;
+				}
+			}
+			if (auto* bag = bagOf(static_cast<int>(li)); bag && !bag->paths.empty()) {
+				hasAnyPaths = true;
+				break;
+			}
+		}
+	}
+	if (!hasAnyPaths) {
+		ImGui::BeginDisabled();
+	}
+	if (ImGui::Button("Join + Promote", ImVec2(-1, 0))) {
+		auto body = [&] {
+			std::vector<std::pair<int, std::vector<int>>> targets;
+			const bool scopedToSelection = !refs.empty();
+			if (scopedToSelection) {
+				for (const auto& r : refs) {
+					if (!r.valid()) {
+						continue;
+					}
+					auto it = std::find_if(targets.begin(), targets.end(), [&](const auto& row) {
+						return row.first == r.layerIndex;
+					});
+					if (it == targets.end()) {
+						targets.push_back({r.layerIndex, {r.pathIndex}});
+					} else {
+						it->second.push_back(r.pathIndex);
+					}
+				}
+			} else {
+				for (int li = 0; li < static_cast<int>(layers.size()); ++li) {
+					auto e = layers[static_cast<size_t>(li)];
+					if (m_doc->ecs().hasComponent<ecs::CPlotLayer>(e)) {
+						const auto& layer = m_doc->ecs().getComponent<ecs::CPlotLayer>(e);
+						if (!layer.visible || layer.locked) {
+							continue;
+						}
+					}
+					if (auto* bag = bagOf(li); bag && !bag->paths.empty()) {
+						targets.push_back({li, {}});
+					}
+				}
+			}
+
+			pathEdit::CurveFitOptions fitOpts;
+			fitOpts.tolMm = std::clamp(m_fitTolMm, 0.005f, 5.f);
+			fitOpts.cornerAngleDeg = 35.f;
+			fitOpts.preferArcs = true;
+			fitOpts.refitExistingCurves = false;
+			const float joinTol = std::clamp(m_joinTolMm, 0.001f, 5.f);
+
+			auto countCurves = [](const ecs::CPath& p) {
+				int n = 0;
+				for (const auto& c : p.commands) {
+					if (c.type == ecs::CPath::Cmd::ArcTo || c.type == ecs::CPath::Cmd::CubicTo ||
+						c.type == ecs::CPath::Cmd::QuadTo) {
+						++n;
+					}
+				}
+				return n;
+			};
+
+			int totalJoined = 0;
+			int totalClosed = 0;
+			int totalPromoted = 0;
+			std::vector<ecs::PathSelRef> nextSelection;
+
+			for (auto& [li, indices] : targets) {
+				auto* bag = bagOf(li);
+				if (!bag) {
+					continue;
+				}
+				const auto joined = pathEdit::joinConnectedPaths(*bag, indices, joinTol);
+				totalJoined += joined.joinedCount;
+				totalClosed += joined.closedCount;
+				for (int pi : joined.survivingIndices) {
+					if (pi < 0 || pi >= static_cast<int>(bag->paths.size())) {
+						continue;
+					}
+					auto& p = bag->paths[static_cast<size_t>(pi)];
+					const int curvesBefore = countCurves(p);
+					const size_t cmdsBefore = p.commands.size();
+					ecs::CPath fitted = pathEdit::fitPathToCurves(p, fitOpts);
+					const int curvesAfter = countCurves(fitted);
+					if (fitted.commands.size() >= 2 &&
+						(curvesAfter > curvesBefore || fitted.commands.size() < cmdsBefore)) {
+						p = std::move(fitted);
+						++totalPromoted;
+					}
+					if (scopedToSelection) {
+						nextSelection.push_back({li, pi});
+					}
+				}
+			}
+
+			if (totalJoined > 0 || totalClosed > 0 || totalPromoted > 0) {
+				if (scopedToSelection) {
+					sel.clearPaths();
+					if (!nextSelection.empty()) {
+						sel.selectOnly(nextSelection.front().layerIndex,
+									   nextSelection.front().pathIndex);
+						for (size_t i = 1; i < nextSelection.size(); ++i) {
+							sel.togglePath(nextSelection[i].layerIndex, nextSelection[i].pathIndex);
+						}
+					}
+				}
+				sel.commandIndex = -1;
+				sel.part = ecs::PathEditPart::None;
+				m_doc->markPathsGpuDirty();
+				m_doc->markFillsDirty();
+				m_doc->setDirty(true);
+				m_doc->bumpToolpathPreviewEpoch();
+				m_status = "Joined " + std::to_string(totalJoined) + ", closed " +
+						   std::to_string(totalClosed) + ", promoted " +
+						   std::to_string(totalPromoted);
+			} else {
+				m_status = "Nothing to join or promote";
+			}
+		};
+		if (m_mutate) {
+			m_mutate("Join + Promote", body);
+		} else {
+			body();
+		}
+	}
+	if (ImGui::IsItemHovered()) {
+		ImGui::SetTooltip("Stitch connected open paths within Join Tol, then promote\n"
+						  "faceted circles and arcs to curves (undoable).\n"
+						  "Runs on selected paths, or all visible layers if none selected.");
+	}
+	if (!hasAnyPaths) {
 		ImGui::EndDisabled();
 	}
 

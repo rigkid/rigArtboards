@@ -37,6 +37,7 @@ class PathfinderPanel : public ImGuiPanel {
 	VectorDoc* m_doc = nullptr;
 	std::function<void(const char*, std::function<void()>)> m_mutate;
 	std::function<void()> m_offsetPath;
+	float m_joinTolMm = 0.02f;
 	float m_fitTolMm = 0.1f;
 	bool m_fitPreferArcs = false;
 	bool m_fitRefitCurves = false;
