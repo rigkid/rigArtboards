@@ -1,7 +1,5 @@
 #include "SurfaceChrome.h"
 
-#include "CGuide.h"
-#include "CVectorDoc.h"
 #include "PathEditOps.h"
 #include "UiDpi.h"
 
@@ -285,72 +283,6 @@ void drawMarquee(ImDrawList* dl, const SurfaceMap& map, const glm::vec2& aMm,
 	const ImVec2 r1{std::max(a.x, b.x), std::max(a.y, b.y)};
 	dl->AddRectFilled(r0, r1, IM_COL32(80, 160, 255, 40));
 	dl->AddRect(r0, r1, IM_COL32(80, 160, 255, 220), 0.f, 0, uiPx(1.5f));
-}
-
-void drawGuides(ImDrawList* dl, const SurfaceMap& map, MEcs& ecs, uint32_t docId,
-				entt::entity selected, float canvasW, float canvasH, bool show, bool dragActive,
-				bool dragVertical, float dragPosMm) {
-	if (!dl || !map.view || !show) {
-		return;
-	}
-	const ImU32 col = IM_COL32(80, 180, 255, 160);
-	const ImU32 selCol = IM_COL32(255, 200, 80, 230);
-	const ImVec2 canvasPos = map.canvasPos;
-	for (auto e : ecs.view<ecs::CGuide>()) {
-		if (ecs.hasComponent<ecs::CVectorDocRef>(e) &&
-			ecs.getComponent<ecs::CVectorDocRef>(e).docId != docId) {
-			continue;
-		}
-		const auto& g = ecs.getComponent<ecs::CGuide>(e);
-		const bool isSel = (e == selected);
-		const ImU32 lineCol = isSel ? selCol : col;
-		const float thickness = isSel ? 2.f : 1.f;
-		if (g.vertical) {
-			const float x =
-				canvasPos.x + map.view->originPx.x + g.position * map.view->scalePxPerMm;
-			if (x < canvasPos.x || x > canvasPos.x + canvasW) {
-				continue;
-			}
-			dl->AddLine(ImVec2(x, canvasPos.y), ImVec2(x, canvasPos.y + canvasH), lineCol,
-						thickness);
-		} else {
-			const float y = canvasPos.y + map.view->mmToPx({0.f, g.position}).y;
-			if (y < canvasPos.y || y > canvasPos.y + canvasH) {
-				continue;
-			}
-			dl->AddLine(ImVec2(canvasPos.x, y), ImVec2(canvasPos.x + canvasW, y), lineCol,
-						thickness);
-		}
-	}
-	if (dragActive) {
-		const ImU32 dragCol = IM_COL32(255, 200, 80, 200);
-		if (dragVertical) {
-			const float x = canvasPos.x + map.view->originPx.x + dragPosMm * map.view->scalePxPerMm;
-			dl->AddLine(ImVec2(x, canvasPos.y), ImVec2(x, canvasPos.y + canvasH), dragCol, 1.5f);
-		} else {
-			const float y = canvasPos.y + map.view->mmToPx({0.f, dragPosMm}).y;
-			dl->AddLine(ImVec2(canvasPos.x, y), ImVec2(canvasPos.x + canvasW, y), dragCol, 1.5f);
-		}
-	}
-}
-
-entt::entity pickGuide(MEcs& ecs, uint32_t docId, const glm::vec2& mouseMm, float tolMm) {
-	entt::entity hit = entt::null;
-	float bestDist = tolMm;
-	for (auto e : ecs.view<ecs::CGuide>()) {
-		if (ecs.hasComponent<ecs::CVectorDocRef>(e) &&
-			ecs.getComponent<ecs::CVectorDocRef>(e).docId != docId) {
-			continue;
-		}
-		const auto& g = ecs.getComponent<ecs::CGuide>(e);
-		const float d =
-			g.vertical ? std::abs(mouseMm.x - g.position) : std::abs(mouseMm.y - g.position);
-		if (d <= bestDist) {
-			bestDist = d;
-			hit = e;
-		}
-	}
-	return hit;
 }
 
 } // namespace artboards

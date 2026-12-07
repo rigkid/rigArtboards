@@ -82,20 +82,5 @@ void drawMarquee(ImDrawList* dl, const SurfaceMap& map, const glm::vec2& aMm, co
 void applyToolCursor(ecs::PathEditTool tool, ImDrawList* dl, const ImVec2& mousePos,
 					 float brushDiameterMm = 0.f, float pxPerMm = 0.f);
 
-/**
- * @brief Draw CGuide lines for @p docId (or all if docId == 0 and no filter needed).
- * @param selected highlighted guide entity, or entt::null.
- * @param dragVertical / dragPosMm optional in-progress ruler drag preview.
- */
-void drawGuides(ImDrawList* dl, const SurfaceMap& map, MEcs& ecs, uint32_t docId,
-				entt::entity selected, float canvasW, float canvasH, bool show,
-				bool dragActive = false, bool dragVertical = true, float dragPosMm = 0.f);
-
-/**
- * @brief Nearest guide within @p tolMm; respects CVectorDocRef when present.
- * @return entt::null when none hit.
- */
-entt::entity pickGuide(MEcs& ecs, uint32_t docId, const glm::vec2& mouseMm, float tolMm);
-
 } // namespace artboards
 } // namespace rigkit
