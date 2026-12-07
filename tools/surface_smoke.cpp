@@ -68,6 +68,44 @@ int main() {
 		return fail("marqueeHitsBag rect");
 	}
 
+	// Hidden stamp paths (includeStamps=false) must not be picked or marqueed.
+	{
+		rigkit::ecs::CPaths stampBag;
+		rigkit::ecs::CPath die;
+		die.commands.push_back(rigkit::ecs::CPath::Command{Cmd::MoveTo, {0.f, 0.f}});
+		die.commands.push_back(rigkit::ecs::CPath::Command{Cmd::LineTo, {10.f, 0.f}});
+		die.commands.push_back(rigkit::ecs::CPath::Command{Cmd::LineTo, {10.f, 10.f}});
+		die.commands.push_back(rigkit::ecs::CPath::Command{Cmd::Close, {}});
+		stampBag.paths.push_back(std::move(die));
+		stampBag.pathStampStep.push_back(0);
+		auto stampLayer = ecs.createEntity("stamp_layer");
+		ecs.addComponent<rigkit::ecs::CPaths>(stampLayer, stampBag);
+
+		int outL = -1;
+		int outP = -1;
+		int outC = -1;
+		rigkit::ecs::PathEditPart outPart = rigkit::ecs::PathEditPart::None;
+		if (rigkit::artboards::pickHitAcrossLayers(ecs, {stampLayer}, {5.f, 0.f}, 2.f, outL, outP,
+												   outC, outPart, false, false)) {
+			return fail("pickHitAcrossLayers hit hidden stamp");
+		}
+		if (!rigkit::artboards::pickHitAcrossLayers(ecs, {stampLayer}, {5.f, 0.f}, 2.f, outL, outP,
+													outC, outPart, false, true) ||
+			outP != 0) {
+			return fail("pickHitAcrossLayers missed visible stamp");
+		}
+		const auto hiddenMarquee = rigkit::artboards::marqueeHits(
+			ecs, {stampLayer}, {-1.f, -1.f}, {11.f, 11.f}, 0.5f, false, false);
+		if (!hiddenMarquee.empty()) {
+			return fail("marqueeHits hit hidden stamp");
+		}
+		const auto shownMarquee = rigkit::artboards::marqueeHits(
+			ecs, {stampLayer}, {-1.f, -1.f}, {11.f, 11.f}, 0.5f, false, true);
+		if (shownMarquee.size() != 1 || shownMarquee[0].pathIndex != 0) {
+			return fail("marqueeHits missed visible stamp");
+		}
+	}
+
 	const float t = rigkit::artboards::segmentHitT(bag.paths[0], 1, {5.f, 0.f});
 	if (t < 0.4f || t > 0.6f) {
 		return fail("segmentHitT midpoint");

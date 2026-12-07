@@ -14,7 +14,7 @@ SelBounds selectionBoundsOfBag(const ecs::CPaths& bag, const ecs::CPathEditSelec
 			ref.pathIndex >= static_cast<int>(bag.paths.size())) {
 			continue;
 		}
-		const auto pb = plot::boundsOfPath(bag.paths[static_cast<size_t>(ref.pathIndex)]);
+		const auto pb = path::boundsOfPath(bag.paths[static_cast<size_t>(ref.pathIndex)]);
 		if (pb.empty) {
 			continue;
 		}

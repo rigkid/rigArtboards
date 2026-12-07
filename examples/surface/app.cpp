@@ -184,7 +184,7 @@ void SurfaceHeroApp::SurfacePanel::renderContents() {
 	const float strokeSel = rigkit::uiPx(2.5f);
 
 	for (size_t pi = 0; pi < m_bag->paths.size(); ++pi) {
-		const auto poly = rigkit::plot::flattenPath(m_bag->paths[pi]);
+		const auto poly = rigkit::path::flattenPath(m_bag->paths[pi]);
 		if (poly.size() < 2) {
 			continue;
 		}

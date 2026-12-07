@@ -29,13 +29,16 @@ float segmentHitT(const ecs::CPath& path, int commandIndex, const glm::vec2& mm)
 /**
  * @brief Top-most path hit across layers (high index first).
  * @details Skips invisible / locked layers when `CPlotLayer` is present.
+ * @param includeTravels when false, travel paths are skipped.
+ * @param includeStamps when false, non-travel stamp paths (`stampStep >= 0`) are skipped.
  */
 bool pickHitAcrossLayers(MEcs& ecs, const std::vector<entt::entity>& layers, const glm::vec2& mm,
 						 float tolMm, int& outLayer, int& outPath, int& outCmd,
-						 ecs::PathEditPart& outPart, bool includeTravels = false);
+						 ecs::PathEditPart& outPart, bool includeTravels = false,
+						 bool includeStamps = true);
 
 /** @brief Axis-aligned rect vs path bounds. */
-bool boundsIntersectRect(const plot::PathBounds& b, float x0, float y0, float x1, float y1);
+bool boundsIntersectRect(const path::PathBounds& b, float x0, float y0, float x1, float y1);
 
 /**
  * @brief Paths on one bag whose bounds intersect the marquee.
@@ -43,15 +46,18 @@ bool boundsIntersectRect(const plot::PathBounds& b, float x0, float y0, float x1
  */
 std::vector<ecs::PathSelRef> marqueeHitsBag(const ecs::CPaths& bag, int layerIndex,
 											const glm::vec2& a, const glm::vec2& b,
-											float flattenTolMm = 0.5f, bool includeTravels = false);
+											float flattenTolMm = 0.5f, bool includeTravels = false,
+											bool includeStamps = true);
 
 /**
  * @brief Paths whose bounds intersect the marquee (visible unlocked layers).
  * @param includeTravels when false, travel paths are skipped.
+ * @param includeStamps when false, non-travel stamp paths (`stampStep >= 0`) are skipped.
  */
 std::vector<ecs::PathSelRef> marqueeHits(MEcs& ecs, const std::vector<entt::entity>& layers,
 										 const glm::vec2& a, const glm::vec2& b,
-										 float flattenTolMm = 0.5f, bool includeTravels = false);
+										 float flattenTolMm = 0.5f, bool includeTravels = false,
+										 bool includeStamps = true);
 
 /** @brief Apply marquee hits to selection (Shift = add). */
 void applyMarqueeHits(ecs::CPathEditSelection& sel, const std::vector<ecs::PathSelRef>& hits,

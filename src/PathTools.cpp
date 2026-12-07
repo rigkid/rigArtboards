@@ -55,7 +55,7 @@ float segmentHitT(const ecs::CPath& path, int commandIndex, const glm::vec2& mm)
 
 bool pickHitAcrossLayers(MEcs& ecs, const std::vector<entt::entity>& layers, const glm::vec2& mm,
 						 float tolMm, int& outLayer, int& outPath, int& outCmd,
-						 ecs::PathEditPart& outPart, bool includeTravels) {
+						 ecs::PathEditPart& outPart, bool includeTravels, bool includeStamps) {
 	outLayer = -1;
 	outPath = -1;
 	outCmd = -1;
@@ -75,7 +75,7 @@ bool pickHitAcrossLayers(MEcs& ecs, const std::vector<entt::entity>& layers, con
 		int pi = -1;
 		int ci = -1;
 		ecs::PathEditPart part = ecs::PathEditPart::None;
-		if (pathEdit::pickHit(bag, mm, tolMm, pi, ci, part, includeTravels)) {
+		if (pathEdit::pickHit(bag, mm, tolMm, pi, ci, part, includeTravels, includeStamps)) {
 			outLayer = li;
 			outPath = pi;
 			outCmd = ci;
@@ -86,7 +86,7 @@ bool pickHitAcrossLayers(MEcs& ecs, const std::vector<entt::entity>& layers, con
 	return false;
 }
 
-bool boundsIntersectRect(const plot::PathBounds& b, float x0, float y0, float x1, float y1) {
+bool boundsIntersectRect(const path::PathBounds& b, float x0, float y0, float x1, float y1) {
 	if (b.empty) {
 		return false;
 	}
@@ -99,13 +99,18 @@ bool boundsIntersectRect(const plot::PathBounds& b, float x0, float y0, float x1
 
 std::vector<ecs::PathSelRef> marqueeHitsBag(const ecs::CPaths& bag, int layerIndex,
 											const glm::vec2& a, const glm::vec2& b,
-											float flattenTolMm, bool includeTravels) {
+											float flattenTolMm, bool includeTravels,
+											bool includeStamps) {
 	std::vector<ecs::PathSelRef> hits;
 	for (int pi = 0; pi < static_cast<int>(bag.paths.size()); ++pi) {
-		if (!includeTravels && bag.isTravel(static_cast<size_t>(pi))) {
+		const size_t idx = static_cast<size_t>(pi);
+		if (!includeTravels && bag.isTravel(idx)) {
 			continue;
 		}
-		const auto pb = plot::boundsOfPath(bag.paths[static_cast<size_t>(pi)], flattenTolMm);
+		if (!includeStamps && !bag.isTravel(idx) && bag.stampStep(idx) >= 0) {
+			continue;
+		}
+		const auto pb = path::boundsOfPath(bag.paths[idx], flattenTolMm);
 		if (boundsIntersectRect(pb, a.x, a.y, b.x, b.y)) {
 			hits.push_back({layerIndex, pi});
 		}
@@ -115,7 +120,7 @@ std::vector<ecs::PathSelRef> marqueeHitsBag(const ecs::CPaths& bag, int layerInd
 
 std::vector<ecs::PathSelRef> marqueeHits(MEcs& ecs, const std::vector<entt::entity>& layers,
 										 const glm::vec2& a, const glm::vec2& b, float flattenTolMm,
-										 bool includeTravels) {
+										 bool includeTravels, bool includeStamps) {
 	std::vector<ecs::PathSelRef> hits;
 	for (int li = 0; li < static_cast<int>(layers.size()); ++li) {
 		const entt::entity e = layers[static_cast<size_t>(li)];
@@ -129,7 +134,8 @@ std::vector<ecs::PathSelRef> marqueeHits(MEcs& ecs, const std::vector<entt::enti
 			}
 		}
 		const auto& bag = ecs.getComponent<ecs::CPaths>(e);
-		const auto layerHits = marqueeHitsBag(bag, li, a, b, flattenTolMm, includeTravels);
+		const auto layerHits =
+			marqueeHitsBag(bag, li, a, b, flattenTolMm, includeTravels, includeStamps);
 		hits.insert(hits.end(), layerHits.begin(), layerHits.end());
 	}
 	return hits;
