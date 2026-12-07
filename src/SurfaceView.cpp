@@ -33,6 +33,55 @@ void SurfaceView::handlePan(ecs::CBedView& view, const glm::vec2& deltaPx) const
 	view.originPx.y += deltaPx.y;
 }
 
+SurfaceNavState SurfaceView::handleNavigation(ecs::CBedView& view, const ImVec2& canvasPos,
+											  bool hovered, bool active, bool allowLeftPan,
+											  bool allowKeys) const {
+	SurfaceNavState out{};
+	const ImGuiIO& io = ImGui::GetIO();
+	const glm::vec2 localPx{io.MousePos.x - canvasPos.x, io.MousePos.y - canvasPos.y};
+
+	if (hovered && io.MouseWheel != 0.f) {
+		handleWheel(view, localPx, io.MouseWheel);
+		out.navigated = true;
+	}
+	if (hovered && io.MouseWheelH != 0.f) {
+		constexpr float kWheelPanPx = 40.f;
+		handlePan(view, {io.MouseWheelH * kWheelPanPx, 0.f});
+		out.navigated = true;
+	}
+	if ((hovered || active) && allowKeys && !io.WantTextInput) {
+		const bool zoomIn =
+			ImGui::IsKeyPressed(ImGuiKey_Equal) || ImGui::IsKeyPressed(ImGuiKey_KeypadAdd);
+		const bool zoomOut =
+			ImGui::IsKeyPressed(ImGuiKey_Minus) || ImGui::IsKeyPressed(ImGuiKey_KeypadSubtract);
+		if (zoomIn || zoomOut) {
+			handleZoom(view, localPx, zoomIn ? wheelFactor : (1.f / wheelFactor));
+			out.navigated = true;
+		}
+	}
+
+	const bool spaceChord = allowKeys && !io.WantTextInput && ImGui::IsKeyDown(ImGuiKey_Space);
+	const bool panChord = io.KeyCtrl || spaceChord;
+	const bool middlePan = ImGui::IsMouseDown(ImGuiMouseButton_Middle);
+	const bool leftPan = allowLeftPan && panChord && ImGui::IsMouseDown(ImGuiMouseButton_Left);
+	out.panChordHeld = allowLeftPan && panChord;
+	out.panning = active && (middlePan || leftPan);
+	if (out.panning) {
+		if (io.MouseDelta.x != 0.f || io.MouseDelta.y != 0.f) {
+			handlePan(view, {io.MouseDelta.x, io.MouseDelta.y});
+			out.navigated = true;
+		}
+		ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+	} else if (hovered && allowLeftPan && spaceChord) {
+		ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+	}
+
+	if (out.navigated) {
+		view.fitted = true;
+	}
+	return out;
+}
+
 void SurfaceView::fit(ecs::CBedView& view, const ImVec2& canvasSize, const FitRectMm& world,
 					  float marginPx) const {
 	if (canvasSize.x < 40.f || canvasSize.y < 40.f) {

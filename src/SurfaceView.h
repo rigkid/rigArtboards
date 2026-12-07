@@ -18,9 +18,22 @@ struct FitRectMm {
 };
 
 /**
+ * @brief One-frame result from `SurfaceView::handleNavigation`.
+ * @details Use `blocksLeftClick()` to guard LMB canvas tools so mouseless pan
+ * chords (Ctrl+LMB or Space+LMB) pan the surface instead of starting a click.
+ */
+struct SurfaceNavState {
+	bool panning = false;	   ///< True while MMB / Ctrl+LMB / Space+LMB pan is dragging.
+	bool panChordHeld = false; ///< True while Ctrl or Space pan chord is held (when allowed).
+	bool navigated = false;	   ///< True when pan or zoom modified the view this frame.
+
+	bool blocksLeftClick() const { return panning || panChordHeld; }
+};
+
+/**
  * @brief Pan / zoom-under-cursor / fit over `CBedView`.
- * @details Call `handleWheel` before any code that writes scale, so `pxToMm`
- * still reads the old scale (fixes zoom-to-origin).
+ * @details Call `handleNavigation` (or `handleWheel`) before any code that
+ * writes scale, so `pxToMm` still reads the old scale (fixes zoom-to-origin).
  */
 struct SurfaceView {
 	float minScale = 0.05f;
@@ -35,6 +48,17 @@ struct SurfaceView {
 
 	/** @brief Pan by screen-pixel delta. */
 	void handlePan(ecs::CBedView& view, const glm::vec2& deltaPx) const;
+
+	/**
+	 * @brief Standard 2D navigation over an `InvisibleButton` canvas:
+	 * wheel zoom, horizontal-wheel pan, keyboard `+`/`-` zoom, and pan via
+	 * MMB, Ctrl+LMB, or Space+LMB (works without a mouse or middle button).
+	 * @param allowLeftPan Set false while an existing tool/gizmo drag owns LMB.
+	 * @param allowKeys Set false during inline canvas text editing.
+	 */
+	SurfaceNavState handleNavigation(ecs::CBedView& view, const ImVec2& canvasPos, bool hovered,
+									 bool active, bool allowLeftPan = true,
+									 bool allowKeys = true) const;
 
 	/** @brief Fit @p world mm rect into @p canvasSize with margin. */
 	void fit(ecs::CBedView& view, const ImVec2& canvasSize, const FitRectMm& world,

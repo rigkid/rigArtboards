@@ -71,20 +71,16 @@ void SurfaceHeroApp::SurfacePanel::renderContents() {
 	ImGuiIO& io = ImGui::GetIO();
 	const bool shift = io.KeyShift;
 	const bool alt = io.KeyAlt;
-	const bool middle = ImGui::IsMouseDown(ImGuiMouseButton_Middle);
 
 	rigkit::artboards::SurfaceMap map;
 	map.canvasPos = canvasPos;
 	map.view = m_view;
 	const glm::vec2 mouseMm = map.toMm(io.MousePos);
-	const glm::vec2 localPx{io.MousePos.x - canvasPos.x, io.MousePos.y - canvasPos.y};
 
-	if (hovered && io.MouseWheel != 0.f) {
-		m_surface.handleWheel(*m_view, localPx, io.MouseWheel);
-	}
-	if (active && middle) {
-		m_surface.handlePan(*m_view, {io.MouseDelta.x, io.MouseDelta.y});
-	}
+	const bool toolDrag =
+		m_gizmo.xform.kind != rigkit::artboards::SurfaceDrag::None || m_marquee;
+	const auto nav = m_surface.handleNavigation(*m_view, canvasPos, hovered, active, !toolDrag);
+	const bool navPan = nav.blocksLeftClick();
 
 	auto bounds = rigkit::artboards::selectionBoundsOfBag(*m_bag, *m_sel);
 	rigkit::artboards::SurfaceApply apply;
@@ -103,7 +99,7 @@ void SurfaceHeroApp::SurfacePanel::renderContents() {
 		}
 	};
 
-	if (hovered && !middle && ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
+	if (hovered && !navPan && ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
 		m_snap = *m_bag;
 		m_haveSnap = true;
 		m_marquee = false;
@@ -137,7 +133,7 @@ void SurfaceHeroApp::SurfacePanel::renderContents() {
 		}
 	}
 
-	if (active && !middle && ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+	if (active && !navPan && ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
 		if (m_marquee) {
 			m_marqueeB = mouseMm;
 		} else if (m_gizmo.xform.kind != rigkit::artboards::SurfaceDrag::None) {

@@ -35,6 +35,12 @@ int copyPathEntry(const ecs::CPaths& src, size_t i, ecs::CPaths& dst) {
 		dst.pathFillRule.resize(static_cast<size_t>(idx) + 1, 0);
 		dst.pathFillRule[static_cast<size_t>(idx)] = 1;
 	}
+	pathEdit::setPathStrokeCap(dst, idx, src.strokeCap(i));
+	pathEdit::setPathStrokeJoin(dst, idx, src.strokeJoin(i));
+	pathEdit::setPathMiterLimit(dst, idx, src.miterLimit(i));
+	if (src.isDashed(i)) {
+		pathEdit::setPathDash(dst, idx, src.pathDash[i], src.dashOffset(i));
+	}
 	return idx;
 }
 

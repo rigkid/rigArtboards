@@ -271,6 +271,12 @@ void applyToolPaint(ecs::CPaths& bag, int pathIndex, const ecs::CToolPaint& pain
 		}
 		pathEdit::setPathStrokeWidth(bag, pathIndex, paint.strokeWidthMm);
 	}
+	pathEdit::setPathStrokeCap(bag, pathIndex,
+							   static_cast<uint8_t>(std::clamp(paint.strokeCap, 0, 2)));
+	pathEdit::setPathStrokeJoin(bag, pathIndex,
+								static_cast<uint8_t>(std::clamp(paint.strokeJoin, 0, 2)));
+	pathEdit::setPathMiterLimit(bag, pathIndex, paint.miterLimit);
+	pathEdit::setPathDash(bag, pathIndex, paint.dashPattern, paint.dashOffsetMm);
 }
 
 ecs::CPath makeRectPath(const glm::vec2& mn, const glm::vec2& mx) {
