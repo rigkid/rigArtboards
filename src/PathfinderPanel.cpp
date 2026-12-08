@@ -10,7 +10,7 @@
 
 #include <algorithm>
 #include <vector>
-#if defined(RIGARTBOARDS_HAS_IMGUI)
+#if defined(RIGKIT_HAS_RIGIMGUI)
 #include <imgui.h>
 #include "ImGuiExpr.h"
 #endif

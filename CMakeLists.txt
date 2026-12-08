@@ -39,7 +39,6 @@ foreach(_dep IN ITEMS
 endforeach()
 if(TARGET rigImGui)
 	target_link_libraries(${PACK_NAME} PUBLIC rigImGui)
-	target_compile_definitions(${PACK_NAME} PUBLIC RIGARTBOARDS_HAS_IMGUI=1)
 endif()
 target_include_directories(${PACK_NAME} PUBLIC
 	$<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/src>

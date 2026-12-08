@@ -14,7 +14,7 @@
 
 #include <algorithm>
 #include <cmath>
-#if defined(RIGARTBOARDS_HAS_IMGUI)
+#if defined(RIGKIT_HAS_RIGIMGUI)
 #include <imgui.h>
 #endif
 
