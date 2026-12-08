@@ -1,7 +1,9 @@
 #pragma once
 
 #include <glm/glm.hpp>
+#if defined(RIGARTBOARDS_HAS_IMGUI)
 #include <imgui.h>
+#endif
 #include <functional>
 
 #include "SelectionBounds.h"

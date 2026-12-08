@@ -8,10 +8,12 @@
 #include "PathFitOps.h"
 #include "VectorDoc.h"
 
-#include <imgui.h>
 #include <algorithm>
 #include <vector>
+#if defined(RIGARTBOARDS_HAS_IMGUI)
+#include <imgui.h>
 #include "ImGuiExpr.h"
+#endif
 
 namespace rigkit {
 namespace {

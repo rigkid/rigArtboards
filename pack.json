@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "author": "Rigkid",
   "license": "MIT Rigkid Contributors",
-  "description": "Shared editing surface over artboards - pan/zoom, selection gizmo, numeric transform, Pathfinder, Align. CODE ONLY.",
+  "description": "Retired legacy artboard surface helpers (superseded by rigImGui Canvas2D/Gizmo2D + rigVectorEditor + rigVectorUi); optional ImGui helpers compile only when rigImGui is linked.",
   "dependencies": [
     {
       "name": "rigPlotComponent",
@@ -20,11 +20,6 @@
     {
       "name": "rigPlotter",
       "url": "https://github.com/rigkid/rigPlotter.git",
-      "ref": "main"
-    },
-    {
-      "name": "rigImGui",
-      "url": "https://github.com/rigkid/rigImGui.git",
       "ref": "main"
     }
   ],

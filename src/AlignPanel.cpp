@@ -14,7 +14,9 @@
 
 #include <algorithm>
 #include <cmath>
+#if defined(RIGARTBOARDS_HAS_IMGUI)
 #include <imgui.h>
+#endif
 
 namespace rigkit {
 namespace {

@@ -1,9 +1,11 @@
 #include "SurfaceNumeric.h"
 
 #include <cmath>
-#include <imgui.h>
 #include "PathEditOps.h"
+#if defined(RIGARTBOARDS_HAS_IMGUI)
+#include <imgui.h>
 #include "ImGuiExpr.h"
+#endif
 
 namespace rigkit {
 namespace artboards {

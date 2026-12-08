@@ -3,7 +3,9 @@
 #include <entt/entt.hpp>
 #include <functional>
 #include <glm/glm.hpp>
+#if defined(RIGARTBOARDS_HAS_IMGUI)
 #include <imgui.h>
+#endif
 #include <vector>
 
 #include "CPaths.h"
